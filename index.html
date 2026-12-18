@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Journal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#0b0c12;--panel:#151720;--panel2:#1d202b;
+ --text:#f2f1f7;--muted:#999baa;
+ --accent:#a98bd1;--accent2:#79649c;
+ --border:#ffffff18;
+ --glass:rgba(21,23,32,.70);
+ --glass2:rgba(29,32,43,.62);
+ --glass-border:rgba(255,255,255,.10);
+ --red:#d98291;--green:#85b99c;
+ --shadow:0 18px 55px rgba(0,0,0,.24);
+ --glow1:rgba(143,111,184,.13);
+ --glow2:rgba(83,103,145,.09);
+}
+body.light{
+ --bg:#e9e9ef;--panel:#fff;--panel2:#f4f3f8;
+ --text:#25232d;--muted:#777685;
+ --border:#31294a18;
+ --glass:rgba(255,255,255,.72);
+ --glass2:rgba(246,245,251,.72);
+ --glass-border:rgba(255,255,255,.65);
+ --shadow:0 18px 50px rgba(40,34,65,.09);
+ --red:#b95c70;--green:#478364;
+}
+body[data-theme="green"]{--accent:#91b59c;--accent2:#647f6d;--glow1:rgba(103,155,119,.14);--glow2:rgba(83,122,105,.10)}
+body[data-theme="red"]{--accent:#c1848b;--accent2:#885a62;--glow1:rgba(164,87,101,.15);--glow2:rgba(129,75,87,.09)}
+body[data-theme="pink"]{--accent:#c293ad;--accent2:#88677c;--glow1:rgba(174,112,151,.14);--glow2:rgba(130,92,122,.10)}
+body[data-theme="blue"]{--accent:#8ba7c7;--accent2:#617b9b;--glow1:rgba(92,132,180,.14);--glow2:rgba(86,105,143,.10)}
+body[data-theme="teal"]{--accent:#80b0a7;--accent2:#527f77;--glow1:rgba(83,150,137,.14);--glow2:rgba(67,123,128,.10)}
+body[data-theme="amber"]{--accent:#b9a17c;--accent2:#867153;--glow1:rgba(166,131,81,.13);--glow2:rgba(130,105,75,.09)}
+body.light[data-theme="green"]{--accent:#537c61;--accent2:#42634e}
+body.light[data-theme="red"]{--accent:#99545f;--accent2:#78414b}
+body.light[data-theme="pink"]{--accent:#97647f;--accent2:#795067}
+body.light[data-theme="blue"]{--accent:#55769b;--accent2:#3e5e80}
+body.light[data-theme="teal"]{--accent:#477d72;--accent2:#35665c}
+body.light[data-theme="amber"]{--accent:#806644;--accent2:#684f31}
+
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;color:var(--text);
+ font-family:Arial,sans-serif;
+ background:
+ radial-gradient(ellipse at 9% 0%,var(--glow1),transparent 40%),
+ radial-gradient(ellipse at 90% 75%,var(--glow2),transparent 42%),var(--bg);
+ background-attachment:fixed;transition:background .3s,color .3s;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.logo{font-size:27px;font-weight:900;letter-spacing:-1.5px}
+.logo span{color:var(--accent)}
+.btn{
+ background:var(--accent);border:1px solid transparent;color:#17151e;
+ padding:11px 15px;border-radius:11px;font-weight:800;
+ transition:transform .22s,filter .22s,box-shadow .22s;
+ box-shadow:0 5px 18px color-mix(in srgb,var(--accent) 18%,transparent);
+}
+.btn:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.secondary{background:var(--glass2);border-color:var(--glass-border);color:var(--text);box-shadow:none}
+.btn.danger{background:#633944;color:#ffe1e5}
+.btn.green{background:#365b49;color:#d9f0e2}
+.btn.small{padding:7px 10px;font-size:12px}
+.btn.full{width:100%}
+input,select,textarea{
+ width:100%;padding:12px 13px;background:var(--glass2);
+ border:1px solid var(--glass-border);border-radius:11px;
+ color:var(--text);outline:none;transition:.2s;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:var(--accent);
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);
+}
+select option{background:#20222c;color:#fff}
+textarea{min-height:85px;resize:vertical}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+.field{margin:13px 0}
+.message{font-size:13px;margin-top:12px;line-height:1.5;white-space:pre-wrap}
+.error{color:var(--red)}.success{color:var(--green)}
+.notice{
+ padding:13px;background:var(--glass2);border:1px solid var(--glass-border);
+ border-radius:12px;color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:14px;
+}
+.sidebar,.card,.stat,.auth-card,.userbox,.modal-card,.student-card,.manage-tile{
+ background:var(--glass);border:1px solid var(--glass-border);
+ backdrop-filter:blur(22px) saturate(135%);
+ -webkit-backdrop-filter:blur(22px) saturate(135%);
+ box-shadow:var(--shadow);
+}
+.card,.stat,.student-card,.manage-tile{transition:.25s}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 22%,var(--glass-border))}
+.stat:hover,.student-card:hover,.manage-tile:hover{transform:translateY(-3px)}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card{width:100%;max-width:430px;border-radius:25px;padding:30px;animation:cardIn .55s}
+.auth-card h1{font-size:25px;margin:23px 0 8px}
+.switch{display:flex;gap:8px;margin:20px 0}
+.switch button{flex:1}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}
+.sidebar{
+ padding:20px 14px;display:flex;flex-direction:column;gap:8px;
+ min-height:100vh;border-right:1px solid var(--glass-border);
+ border-radius:0 20px 20px 0;position:sticky;top:0;height:100vh;
+}
+.brand{padding:5px 10px 22px}
+.brand small{display:block;margin-top:5px}
+.userbox{border-radius:14px;padding:13px;margin-bottom:10px}
+.userbox strong{display:block;margin-bottom:5px}
+.nav-caption{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.2px;padding:16px 12px 5px}
+.nav-btn{
+ width:100%;text-align:left;background:transparent;color:var(--muted);
+ border:0;padding:12px;border-radius:11px;font-weight:600;white-space:nowrap;transition:.2s;
+}
+.nav-btn:hover{background:var(--glass2);color:var(--text);transform:translateX(3px)}
+.nav-btn.active{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);box-shadow:inset 3px 0 var(--accent)}
+.sidebar-bottom{margin-top:auto;padding-top:20px}
+.main{padding:28px;max-width:1650px;width:100%;margin:auto;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.topbar h1{margin:0;font-size:25px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .32s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+.card,.stat{border-radius:17px;padding:18px;margin-bottom:15px}
+.card h2{font-size:18px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.stat small{color:var(--muted)}
+.stat .number{font-size:30px;font-weight:900;margin-top:10px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-grid .field{margin:0}
+.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text);font-size:11px}
+.tag.red{background:#633944;color:#ffe1e5}
+.tag.green{background:#365b49;color:#d9f0e2}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.item{padding:14px 0;border-bottom:1px solid var(--border);line-height:1.5}
+.item:last-child{border:0}
+.item strong{display:block;margin-bottom:5px}
+.empty{padding:23px;text-align:center;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:540px}
+td,th{padding:12px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+th{color:var(--muted);font-weight:600}
+.theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.theme-option{
+ padding:12px;border-radius:13px;border:1px solid var(--glass-border);
+ background:var(--glass2);color:var(--text);display:flex;align-items:center;gap:9px;transition:.2s;
+}
+.theme-option:hover{border-color:var(--accent);transform:translateY(-2px)}
+.theme-option.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.theme-dot{width:19px;height:19px;border-radius:50%;flex:none}
+.theme-dot.purple{background:#a98bd1}.theme-dot.green{background:#91b59c}
+.theme-dot.red{background:#c1848b}.theme-dot.pink{background:#c293ad}
+.theme-dot.blue{background:#8ba7c7}.theme-dot.teal{background:#80b0a7}
+.theme-dot.amber{background:#b9a17c}
+.student-roster{display:flex;flex-direction:column;gap:10px}
+.student-card{border-radius:14px;padding:14px;animation:pageIn .25s ease}
+.student-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.student-fullname{font-weight:800}
+.student-key{margin-top:11px;padding:10px 11px;border:1px dashed var(--border);background:var(--glass2);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.student-key code{color:var(--accent);font-weight:900;font-size:17px;letter-spacing:3px}
+.student-key small{color:var(--muted)}
+.journal-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.journal-subject-select{max-width:340px}
+.journal-scroll{width:100%;max-height:72vh;overflow:auto;border:1px solid var(--glass-border);border-radius:14px;background:var(--glass);backdrop-filter:blur(18px)}
+.journal-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.journal-table th,.journal-table td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-align:center;padding:8px 7px;min-width:125px;max-width:145px;background:var(--glass)}
+.journal-table thead th{position:sticky;top:0;z-index:4;background:var(--glass2);backdrop-filter:blur(20px);height:125px;vertical-align:middle}
+.journal-table .student-col{position:sticky;left:0;z-index:3;min-width:190px;max-width:190px;width:190px;text-align:left}
+.journal-table thead .student-col{z-index:6;background:var(--glass2)}
+.journal-table tbody .student-col{background:var(--glass);backdrop-filter:blur(15px)}
+.journal-table tbody tr:hover td{background:color-mix(in srgb,var(--accent) 9%,var(--glass))}
+.lesson-number{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
+.lesson-date{display:block;font-weight:900;color:var(--accent);font-size:12px;margin-bottom:7px}
+.lesson-subject{display:block;font-size:11px;font-weight:800;margin-bottom:7px}
+.lesson-topic{display:block;font-size:11px;line-height:1.35;color:var(--muted);white-space:normal}
+.student-number{color:var(--muted);font-size:11px;margin-right:8px}
+.student-name{font-weight:700;font-size:12px}
+.student-key-in-journal{display:block;color:var(--accent);font-size:10px;margin:6px 0 0 20px;letter-spacing:1px}
+.student-status-in-journal{display:block;color:var(--muted);font-size:10px;margin:4px 0 0 20px}
+.cell-actions{display:flex;align-items:center;justify-content:center;gap:5px}
+.cell-btn{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:31px;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);transition:.18s}
+.cell-btn:hover{border-color:var(--accent);background:var(--glass2);transform:scale(1.07)}
+.grade-pill,.absence-pill{display:inline-flex;align-items:center;justify-content:center;min-width:30px;min-height:29px;padding:5px 9px;border-radius:7px;font-weight:900}
+.grade-pill{background:#40334e;color:#eadcf8}
+.grade-pill.good{background:#294637;color:#c0e8ce}
+.grade-pill.bad{background:#56353b;color:#f1c4c9}
+.grade-pill.average{background:#514735;color:#f0dfb0}
+.absence-pill{background:#56353b;color:#f1c4c9}
+.remark-icon{width:25px;height:25px;border:0;border-radius:50%;background:#56353b;color:#f1c4c9;font-weight:900;font-size:15px;transition:.2s}
+.remark-icon:hover{transform:scale(1.15)}
+.no-grade{color:var(--muted);opacity:.5}
+.pending-row td{opacity:.8}
+.manage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.manage-tile{padding:18px;border-radius:14px;cursor:pointer}
+.manage-tile strong{display:block;margin-bottom:6px}
+.manage-tile span{font-size:12px;color:var(--muted);line-height:1.4}
+.modal{
+ position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:15px;
+ background:rgba(0,0,0,.58);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);
+ animation:pageIn .18s ease;
+}
+.modal-card{
+ width:100%;max-width:510px;max-height:90vh;overflow-y:auto;
+ border-radius:20px;padding:22px;background:rgba(20,21,29,.78);
+ backdrop-filter:blur(28px) saturate(145%);-webkit-backdrop-filter:blur(28px) saturate(145%);
+ animation:cardIn .23s ease;
+}
+body.light .modal-card{background:rgba(250,250,255,.82)}
+.modal-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+.modal-top h2{margin:0}
+.modal-close{border:1px solid var(--glass-border);background:var(--glass2);color:var(--text);width:34px;height:34px;border-radius:9px;font-size:18px}
+.modal-section{padding:12px 0;border-bottom:1px solid var(--border)}
+.modal-section:last-child{border-bottom:0}
+.remark-entry{padding:12px;background:var(--glass2);border:1px solid var(--glass-border);border-radius:11px;margin:8px 0;font-size:13px;line-height:1.5}
+.remark-entry-head{display:flex;justify-content:space-between;gap:8px}
+.remark-symbol{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#56353b;color:#f1c4c9;font-weight:900;font-size:12px}
+.detail-grade{font-size:35px;font-weight:900;color:var(--accent);margin:10px 0}
+.detail-row{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5}
+.detail-label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+@media(max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .sidebar{min-height:auto;height:auto;border-right:0;border-bottom:1px solid var(--glass-border);border-radius:0 0 17px 17px;padding:12px;position:relative}
+ .brand{padding:5px 8px 12px}
+ .nav-list{display:flex;overflow-x:auto;gap:4px;padding-bottom:5px}
+ .nav-btn{width:auto}.nav-caption{display:none}
+ .sidebar-bottom{margin-top:5px;display:flex;gap:5px}
+ .main{padding:18px 12px}
+ .journal-table .student-col{min-width:155px;max-width:155px;width:155px}
+}
+@media(max-width:560px){
+ .grid,.form-grid,.manage-grid,.theme-grid{grid-template-columns:1fr}
+ .topbar{align-items:flex-start;flex-direction:column}
+ .auth-card{padding:23px}
+ .journal-table th,.journal-table td{min-width:108px;padding:7px 5px}
+ .journal-table .student-col{min-width:140px;max-width:140px;width:140px}
+ .modal-card{padding:17px}
+ .student-key{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body data-theme="purple">
+
+<div class="auth" id="auth">
+ <div class="auth-card">
+  <div class="logo">E<span>-</span>JOURNAL</div>
+  <div id="authFields">
+   <h1 id="authTitle">Добро пожаловать</h1>
+   <p class="muted" id="authSubtitle">Войдите в электронный журнал</p>
+   <div class="switch" id="authSwitch">
+    <button class="btn" id="loginTab" onclick="showAuth('login')">Вход</button>
+    <button class="btn secondary" id="registerTab" onclick="showAuth('register')">Регистрация</button>
+   </div>
+   <div id="registerFields" class="hidden">
+    <div class="field"><label>Персональный ключ от учителя</label><input id="inviteCode" maxlength="4" placeholder="XXXX" style="text-transform:uppercase;letter-spacing:5px"></div>
+    <div class="notice">Для регистрации нужны почта, пароль и ключ приглашения.</div>
+   </div>
+   <div class="field"><label>Электронная почта</label><input id="email" type="email" autocomplete="username"></div>
+   <div class="field"><label>Пароль</label><input id="password" type="password" placeholder="Введите пароль" autocomplete="current-password"></div>
+   <button class="btn full" id="authButton" onclick="authenticate()">Войти</button>
+   <div id="authMessage" class="message"></div>
+  </div>
+  <div id="activateBox" class="hidden">
+   <h1>Активация аккаунта</h1>
+   <p class="muted">Введите ключ приглашения.</p>
+   <div class="field"><label>Ключ</label><input id="activateCode" maxlength="4" placeholder="XXXX" style="text-transform:uppercase;letter-spacing:5px"></div>
+   <button class="btn full" onclick="activateAccount()">Активировать</button>
+   <div id="activateMessage" class="message"></div>
+   <button class="btn secondary" style="margin-top:12px" onclick="logout()">Выйти</button>
+  </div>
+ </div>
+</div>
+
+<div id="app" class="hidden">
+ <div class="layout">
+  <aside class="sidebar">
+   <div class="brand"><div class="logo">E<span>-</span>JOURNAL</div><small class="muted">Электронный журнал</small></div>
+   <div class="userbox"><strong id="userName">Пользователь</strong><small class="muted" id="userRole">Ученик</small></div>
+   <div class="nav-list" id="navigation"></div>
+   <div class="sidebar-bottom">
+    <button class="nav-btn" onclick="toggleMode()">◐ Светлая / тёмная</button>
+    <button class="nav-btn" onclick="logout()">↪ Выйти</button>
+   </div>
+  </aside>
+  <main class="main">
+   <div class="topbar"><div><h1 id="pageTitle">Главная</h1><div class="muted" id="todayDate"></div></div><span class="tag" id="roleTag">Ученик</span></div>
+
+   <section class="page active" id="page-home">
+    <div class="grid" id="stats"></div>
+    <div class="card"><h2>Последние события</h2><div id="recentEvents"></div></div>
+   </section>
+
+   <section class="page" id="page-journal">
+    <div class="card">
+     <div class="journal-toolbar">
+      <div><h2 style="margin-bottom:5px">Классный журнал</h2></div>
+      <button class="btn secondary small" onclick="loadJournal()">Обновить</button>
+     </div>
+     <div class="field journal-subject-select">
+      <label>Предмет</label><select id="subjectSelect" onchange="changeSubject(this.value)"><option value="">Выбери предмет</option></select>
+     </div>
+     <div class="journal-scroll">
+      <table class="journal-table"><thead id="journalHead"></thead><tbody id="journalBody"></tbody></table>
+     </div>
+    </div>
+   </section>
+
+   <section class="page" id="page-management">
+    <div class="card"><h2>Панель управления</h2><p class="muted">Управление участниками и журналом.</p><div class="grid" id="managementStats"></div></div>
+    <div class="card">
+     <h2>Разделы управления</h2>
+     <div class="manage-grid">
+      <div class="manage-tile" onclick="goPage('students')"><strong>Ученики</strong><span>Регистрация, персональные ключи и статусы.</span></div>
+      <div class="manage-tile" onclick="goPage('lessons')"><strong>Уроки и предметы</strong><span>Добавление уроков, дат и тем.</span></div>
+      <div class="manage-tile" onclick="goPage('journal')"><strong>Классный журнал</strong><span>Оценки, посещаемость и замечания.</span></div>
+      <div class="manage-tile" onclick="goPage('homework')"><strong>Домашние задания</strong><span>Публикация и редактирование.</span></div>
+      <div class="manage-tile" onclick="goPage('remarks')"><strong>Замечания</strong><span>Просмотр и создание замечаний.</span></div>
+      <div class="manage-tile" onclick="goPage('attendance')"><strong>Посещаемость</strong><span>Общая таблица посещаемости.</span></div>
+     </div>
+    </div>
+   </section>
+
+   <section class="page" id="page-students">
+    <div class="card"><h2>Ученики и приглашения</h2><p class="muted">У каждого приглашённого ученика отображается его персональный ключ.</p><div id="studentRoster" class="student-roster"></div></div>
+    <div class="card">
+     <h2>Добавить ученика</h2>
+     <div class="form-grid">
+      <div class="field"><label>Имя</label><input id="keyFirst" placeholder="Имя"></div>
+      <div class="field"><label>Фамилия</label><input id="keyLast" placeholder="Фамилия"></div>
+     </div>
+     <button class="btn" style="margin-top:13px" onclick="createInvite()">Добавить ученика и создать ключ</button><div id="newKey"></div>
+    </div>
+   </section>
+
+   <section class="page" id="page-lessons">
+    <div class="card">
+     <h2>Добавить урок</h2>
+     <div class="form-grid">
+      <div class="field"><label>Дата урока</label><input id="lessonDate" type="date"></div>
+      <div class="field"><label>Предмет</label><select id="lessonSubject"></select></div>
+     </div>
+     <div class="field"><label>Тема урока</label><textarea id="lessonTopic" placeholder="Тема урока"></textarea></div>
+     <button class="btn" onclick="addLesson()">Добавить урок</button>
+    </div>
+    <div class="card"><h2>Список уроков</h2><div id="lessonsList"></div></div>
+   </section>
+
+   <section class="page" id="page-homework">
+    <div class="card teacher-only">
+     <h2>Добавить домашнее задание</h2>
+     <div class="form-grid">
+      <div class="field"><label>Предмет</label><select id="hwSubject"></select></div>
+      <div class="field"><label>Срок сдачи</label><input id="hwDate" type="date"></div>
+     </div>
+     <div class="field"><label>Задание</label><textarea id="hwText" placeholder="Что необходимо выполнить?"></textarea></div>
+     <button class="btn" onclick="addHomework()">Опубликовать</button><div id="hwMessage" class="message"></div>
+    </div>
+    <div class="card"><h2>Домашние задания</h2><div id="homeworkList"></div></div>
+   </section>
+
+   <section class="page" id="page-remarks">
+    <div class="card teacher-only">
+     <h2>Новое замечание</h2>
+     <div class="field"><label>Ученик</label><select id="remarkStudent"></select></div>
+     <div class="field"><label>Текст замечания</label><textarea id="remarkText"></textarea></div>
+     <button class="btn" onclick="addRemark()">Отправить</button>
+    </div>
+    <div class="card"><h2>Замечания</h2><div id="remarksList"></div></div>
+   </section>
+
+   <section class="page" id="page-attendance">
+    <div class="card teacher-only">
+     <h2>Общая посещаемость</h2>
+     <div class="form-grid">
+      <div class="field"><label>Ученик</label><select id="attendanceStudent"></select></div>
+      <div class="field"><label>Предмет</label><select id="attendanceSubject"></select></div>
+      <div class="field"><label>Дата</label><input id="attendanceDate" type="date"></div>
+      <div class="field"><label>Статус</label><select id="attendanceStatus"><option value="present">Присутствовал</option><option value="absent">Отсутствовал</option><option value="late">Опоздал</option></select></div>
+     </div>
+     <button class="btn" style="margin-top:13px" onclick="addAttendance()">Сохранить</button>
+    </div>
+    <div class="card">
+     <h2>Посещаемость</h2>
+     <div class="table-wrap"><table><thead><tr><th>Ученик</th><th>Предмет</th><th>Дата</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="attendanceTable"></tbody></table></div>
+    </div>
+   </section>
+
+   <section class="page" id="page-settings">
+    <div class="card">
+     <h2>Оформление</h2><p class="muted">Выбери спокойную цветовую тему.</p>
+     <div class="theme-grid">
+      <button class="theme-option" data-palette="purple" onclick="setPalette('purple')"><span class="theme-dot purple"></span>Фиолетовая</button>
+      <button class="theme-option" data-palette="green" onclick="setPalette('green')"><span class="theme-dot green"></span>Зелёная</button>
+      <button class="theme-option" data-palette="red" onclick="setPalette('red')"><span class="theme-dot red"></span>Бордовая</button>
+      <button class="theme-option" data-palette="pink" onclick="setPalette('pink')"><span class="theme-dot pink"></span>Пыльно-розовая</button>
+      <button class="theme-option" data-palette="blue" onclick="setPalette('blue')"><span class="theme-dot blue"></span>Синяя</button>
+      <button class="theme-option" data-palette="teal" onclick="setPalette('teal')"><span class="theme-dot teal"></span>Бирюзовая</button>
+      <button class="theme-option" data-palette="amber" onclick="setPalette('amber')"><span class="theme-dot amber"></span>Песочная</button>
+     </div>
+     <div class="actions" style="margin-top:18px">
+      <button class="btn secondary" onclick="setMode('dark')">Тёмный фон</button>
+      <button class="btn secondary" onclick="setMode('light')">Светлый фон</button>
+     </div>
+    </div>
+    <div class="card"><h2>Профиль</h2><div id="profileInfo"></div></div>
+   </section>
+  </main>
+ </div>
+</div>
+
+<div class="modal hidden" id="cellModal" onclick="if(event.target===this)closeCell()">
+ <div class="modal-card">
+  <div class="modal-top"><h2 id="modalTitle">Отметка урока</h2><button class="modal-close" onclick="closeCell()">×</button></div>
+  <div id="cellInfo" class="notice"></div>
+  <div id="teacherCellForm">
+   <div class="modal-section">
+    <h3>Посещаемость</h3>
+    <div class="field">
+     <select id="cellAttendance" onchange="toggleGradeInput()">
+      <option value="present">Присутствует</option>
+      <option value="absent">Отсутствовал</option>
+      <option value="late">Опоздал</option>
+     </select>
+    </div>
+   </div>
+   <div class="modal-section">
+    <h3>Оценка</h3>
+    <div class="field">
+     <label>Оценка от 5 до 1</label>
+     <select id="cellGrade">
+      <option value="">Без оценки</option>
+      <option value="5">5 — отлично</option>
+      <option value="4">4 — хорошо</option>
+      <option value="3">3 — удовлетворительно</option>
+      <option value="2">2 — неудовлетворительно</option>
+      <option value="1">1</option>
+     </select>
+    </div>
+    <div class="field">
+     <label>Тип работы</label>
+     <select id="cellWorkType">
+      <option>Работа на уроке</option><option>Самостоятельная</option>
+      <option>Контрольная</option><option>Домашняя работа</option>
+      <option>Тест</option><option>Практическая работа</option><option>Ответ у доски</option>
+     </select>
+    </div>
+    <div class="field"><label>За что выставлена оценка</label><textarea id="cellComment" placeholder="Например: решение задач № 1–5..."></textarea></div>
+    <button class="btn full" onclick="saveCellMark()">Сохранить отметку</button>
+   </div>
+   <div class="modal-section">
+    <h3>Замечание ученику</h3>
+    <div class="field"><textarea id="cellRemarkText" placeholder="Напиши замечание по этому уроку..."></textarea></div>
+    <button class="btn secondary full" onclick="saveCellRemark()">Добавить замечание</button>
+   </div>
+  </div>
+  <div id="studentCellInfo" class="hidden">
+   <div class="modal-section"><h3>Моя отметка</h3><div id="studentMarkInfo"></div></div>
+  </div>
+  <div class="modal-section"><h3>Замечания по этому уроку</h3><div id="cellRemarksList"></div></div>
+ </div>
+</div>
+
+<div class="modal hidden" id="remarkModal" onclick="if(event.target===this)closeRemarkModal()">
+ <div class="modal-card" style="max-width:380px">
+  <div class="modal-top"><h2>! Замечание</h2><button class="modal-close" onclick="closeRemarkModal()">×</button></div>
+  <div id="remarkPopupContent"></div>
+ </div>
+</div>
+
+<script>
+const SUPABASE_URL="https://jigunvqlayafqduyujpi.supabase.co";
+const SUPABASE_KEY="sb_publishable_E6trqpaXgC4zM8ieftnJ_g_z3z9676M";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const SUBJECTS=[
+ "Русский язык","Литература","Иностранный язык","Математика","История",
+ "География","Биология","Труд (технология)","Изобразительное искусство (ИЗО)",
+ "Музыка","Физическая культура","Основы безопасности и защиты Родины",
+ "Родной язык","Родная литература","Второй иностранный язык","ОДНКНР"
+];
+
+let currentUser=null,profile=null,isTeacher=false;
+let students=[],pendingInvites=[],lessons=[],marks=[],remarksRows=[],homeworkRows=[];
+let selectedSubject="";
+let selectedCell={studentId:null,lessonId:null,markId:null};
+let sessionLoading=false;
+const $=id=>document.getElementById(id);
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function dateText(v){return v?new Date(v+"T00:00:00").toLocaleDateString("ru-RU"):"—"}
+function showMessage(id,text,type="error"){
+ $(id).className="message "+type;$(id).textContent=text;
+}
+function fillSubjects(){
+ ["lessonSubject","hwSubject","attendanceSubject"].forEach(id=>{
+  $(id).innerHTML=SUBJECTS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+ });
+}
+function applyPreferences(){
+ const palette=localStorage.getItem("ej_palette")||"purple";
+ const mode=localStorage.getItem("ej_mode")||"dark";
+ document.body.dataset.theme=palette;
+ document.body.classList.toggle("light",mode==="light");
+ updateThemeButtons();
+}
+function updateThemeButtons(){
+ document.querySelectorAll("[data-palette]").forEach(btn=>btn.classList.toggle("selected",btn.dataset.palette===document.body.dataset.theme));
+}
+function setPalette(name){
+ document.body.dataset.theme=name;localStorage.setItem("ej_palette",name);updateThemeButtons();
+}
+function setMode(mode){
+ document.body.classList.toggle("light",mode==="light");localStorage.setItem("ej_mode",mode);
+}
+function toggleMode(){setMode(document.body.classList.contains("light")?"dark":"light")}
+
+function showAuth(mode){
+ $("authFields").classList.remove("hidden");$("activateBox").classList.add("hidden");$("authSwitch").classList.remove("hidden");
+ const reg=mode==="register";
+ $("registerFields").classList.toggle("hidden",!reg);
+ $("authTitle").textContent=reg?"Регистрация участника":"Добро пожаловать";
+ $("authSubtitle").textContent=reg?"Регистрация по ключу учителя":"Войдите в электронный журнал";
+ $("authButton").textContent=reg?"Зарегистрироваться":"Войти";
+ $("loginTab").className=reg?"btn secondary":"btn";
+ $("registerTab").className=reg?"btn":"btn secondary";
+ $("authButton").onclick=authenticate;$("authMessage").textContent="";
+}
+function showActivation(text){
+ $("auth").classList.remove("hidden");$("app").classList.add("hidden");
+ $("authFields").classList.add("hidden");$("activateBox").classList.remove("hidden");
+ $("activateMessage").textContent=text||"";
+}
+async function authenticate(){
+ const email=$("email").value.trim(),password=$("password").value;
+ const reg=!$("registerFields").classList.contains("hidden");
+ if(!email||!password){showMessage("authMessage","Введите почту и пароль");return}
+ const btn=$("authButton");btn.disabled=true;
+ try{
+  if(!reg){
+   const {error}=await db.auth.signInWithPassword({email,password});
+   if(error)throw error;await loadSession();
+  }else{
+   const code=$("inviteCode").value.trim().toUpperCase();
+   if(code.length!==4)throw Error("Введите ключ из четырёх символов");
+   if(password.length<6)throw Error("Пароль должен содержать минимум 6 символов");
+   localStorage.setItem("ej_pending_invite",code);
+   const {data,error}=await db.auth.signUp({email,password});
+   if(error)throw error;
+   if(!data.session){
+    showMessage("authMessage","Аккаунт создан. Подтверди почту по письму Supabase. Затем войди с той же почтой и паролем.","success");
+   }else await loadSession();
+  }
+ }catch(e){showMessage("authMessage",e.message||"Не удалось выполнить операцию")}
+ finally{btn.disabled=false}
+}
+async function loadSession(){
+ if(sessionLoading)return;sessionLoading=true;
+ try{
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError||!user){currentUser=null;$("auth").classList.remove("hidden");$("app").classList.add("hidden");return}
+  currentUser=user;
+  let res=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
+  if(res.error)throw res.error;
+  if(!res.data){
+   await db.auth.signOut();currentUser=null;showAuth("login");
+   showMessage("authMessage","Профиль не найден. Обратитесь к учителю.");return;
+  }
+  profile=res.data;
+  if(["expelled","blocked"].includes(profile.status)){
+   await db.auth.signOut();currentUser=null;$("auth").classList.remove("hidden");$("app").classList.add("hidden");showAuth("login");
+   showMessage("authMessage",profile.status==="expelled"?"Вы отчислены из журнала.":"Ваш аккаунт заблокирован.");return;
+  }
+  if(!profile.is_activated){
+   const pending=localStorage.getItem("ej_pending_invite");
+   if(pending){
+    const {error}=await db.rpc("redeem_student_invite",{p_code:pending});
+    if(error){showActivation(error.message+" Введите действительный ключ.");return}
+    localStorage.removeItem("ej_pending_invite");
+    res=await db.from("profiles").select("*").eq("id",user.id).single();
+    if(res.error)throw res.error;profile=res.data;
+   }else{showActivation("Аккаунт ещё не активирован. Введите ключ от учителя.");return}
+  }
+  isTeacher=profile.role==="teacher"&&profile.is_activated===true;
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  applyPreferences();fillSubjects();
+  $("userName").textContent=(profile.last_name+" "+profile.first_name).trim()||user.email;
+  $("userRole").textContent=isTeacher?"Главный учитель":"Участник";
+  $("roleTag").textContent=isTeacher?"Учитель":"Ученик";
+  $("todayDate").textContent=new Date().toLocaleDateString("ru-RU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  const today=new Date().toISOString().slice(0,10);
+  ["lessonDate","hwDate","attendanceDate"].forEach(id=>$(id).value=today);
+  buildNavigation();await refreshAll();
+ }catch(e){
+  $("auth").classList.remove("hidden");$("app").classList.add("hidden");showAuth("login");
+  showMessage("authMessage","Ошибка: "+e.message);
+ }finally{sessionLoading=false}
+}
+async function activateAccount(){
+ const code=$("activateCode").value.trim().toUpperCase();
+ if(code.length!==4){showMessage("activateMessage","Введите ключ из четырёх символов");return}
+ const {error}=await db.rpc("redeem_student_invite",{p_code:code});
+ if(error){showMessage("activateMessage",error.message);return}
+ localStorage.removeItem("ej_pending_invite");await loadSession();
+}
+
+function buildNavigation(){
+ let html=`<button class="nav-btn active" onclick="goPage('home',this)">Главная</button><button class="nav-btn" onclick="goPage('journal',this)">Классный журнал</button>`;
+ if(isTeacher)html+=`
+  <div class="nav-caption">ПАНЕЛЬ УПРАВЛЕНИЯ</div>
+  <button class="nav-btn" onclick="goPage('management',this)">Панель управления</button>
+  <button class="nav-btn" onclick="goPage('students',this)">Ученики</button>
+  <button class="nav-btn" onclick="goPage('lessons',this)">Уроки и предметы</button>`;
+ html+=`
+  <div class="nav-caption">РАЗДЕЛЫ</div>
+  <button class="nav-btn" onclick="goPage('homework',this)">Домашние задания</button>
+  <button class="nav-btn" onclick="goPage('remarks',this)">Замечания</button>
+  <button class="nav-btn" onclick="goPage('attendance',this)">Посещаемость</button>
+  <div class="nav-caption">АККАУНТ</div>
+  <button class="nav-btn" onclick="goPage('settings',this)">Настройки и профиль</button>`;
+ $("navigation").innerHTML=html;
+ document.querySelectorAll(".teacher-only").forEach(el=>el.classList.toggle("hidden",!isTeacher));
+}
+function goPage(id,button){
+ if(!isTeacher&&["management","students","lessons"].includes(id))return;
+ document.querySelectorAll(".page").forEach(el=>el.classList.remove("active"));
+ $("page-"+id).classList.add("active");
+ document.querySelectorAll("#navigation .nav-btn").forEach(el=>el.classList.remove("active"));
+ if(button)button.classList.add("active");
+ const titles={home:"Главная",journal:"Классный журнал",management:"Панель управления",students:"Ученики",lessons:"Уроки и предметы",homework:"Домашние задания",remarks:"Замечания",attendance:"Посещаемость",settings:"Настройки и профиль"};
+ $("pageTitle").textContent=titles[id]||"E-Journal";
+}
+async function refreshAll(){
+ if(isTeacher)await loadStudents();else{students=[];pendingInvites=[]}
+ await loadJournal();
+ await Promise.all([loadHomework(),loadRemarks(),loadAttendance()]);
+ await loadHome();loadProfile();
+}
+
+async function loadStudents(){
+ const [p,i]=await Promise.all([
+  db.from("profiles").select("id,first_name,last_name,status,is_activated,role").eq("role","student").order("last_name"),
+  db.from("invite_keys").select("id,first_name,last_name,code_display,expires_at,created_at").is("used_by",null).order("created_at",{ascending:false})
+ ]);
+ if(p.error)throw p.error;if(i.error)throw i.error;
+ students=p.data||[];pendingInvites=i.data||[];renderStudents();
+ const opts=students.filter(s=>s.is_activated&&s.status==="active").map(s=>`<option value="${s.id}">${esc(s.last_name)} ${esc(s.first_name)}</option>`).join("");
+ ["remarkStudent","attendanceStudent"].forEach(id=>$(id).innerHTML=opts||'<option value="">Нет активных учеников</option>');
+}
+function renderStudents(){
+ const registered=students.map(s=>`
+  <div class="student-card"><div class="student-card-top"><div><div class="student-fullname">${esc(s.last_name)} ${esc(s.first_name)}</div><small class="muted">${esc(s.status)}</small></div>
+  <div class="actions"><span class="tag green">Зарегистрирован</span>
+  ${s.status==="active"?`<button class="btn small danger" onclick="setStatus('${s.id}','expelled')">Отчислить</button><button class="btn small secondary" onclick="setStatus('${s.id}','blocked')">Блокировать</button>`:`<button class="btn small green" onclick="setStatus('${s.id}','active')">Вернуть</button>`}
+  </div></div></div>`).join("");
+ const invitations=pendingInvites.map(k=>{
+  const expired=new Date(k.expires_at)<=new Date();
+  return `<div class="student-card"><div class="student-card-top"><div><div class="student-fullname">${esc(k.last_name)} ${esc(k.first_name)}</div><small class="muted">${expired?"Срок действия истёк":"Ожидает регистрации"}</small></div><span class="tag ${expired?"red":"green"}">${expired?"Истёк":"Приглашён"}</span></div>
+  <div class="student-key"><div><small>Персональный ключ</small><br><code>${esc(k.code_display||"Старый ключ — создай новый")}</code></div>
+  <div class="actions">${k.code_display?`<button class="btn small secondary" onclick="copyText('${esc(k.code_display)}')">Копировать</button>`:""}<button class="btn small danger" onclick="deleteInvite('${k.id}')">Удалить</button></div></div></div>`;
+ }).join("");
+ $("studentRoster").innerHTML=registered+invitations||'<div class="empty">Список учеников пуст</div>';
+}
+async function createInvite(){
+ const first=$("keyFirst").value.trim(),last=$("keyLast").value.trim();
+ if(!first||!last){alert("Введите имя и фамилию");return}
+ const {data,error}=await db.rpc("create_student_invite",{p_first_name:first,p_last_name:last});
+ if(error){alert("Ошибка создания ключа: "+error.message);return}
+ $("newKey").innerHTML=`<div class="student-card" style="margin-top:12px"><strong>${esc(last)} ${esc(first)}</strong><div class="student-key"><div><small>Новый персональный ключ</small><br><code>${esc(data)}</code></div><button class="btn small" onclick="copyText('${esc(data)}')">Копировать</button></div></div>`;
+ $("keyFirst").value="";$("keyLast").value="";
+ await loadStudents();await loadJournal();await loadHome();
+}
+async function deleteInvite(id){
+ if(!confirm("Удалить приглашение?"))return;
+ const {error}=await db.from("invite_keys").delete().eq("id",id);
+ if(error){alert(error.message);return}
+ await loadStudents();await loadJournal();await loadHome();
+}
+async function setStatus(id,status){
+ if(!confirm("Изменить статус ученика?"))return;
+ const {error}=await db.rpc("set_student_status",{p_student_id:id,p_status:status});
+ if(error){alert(error.message);return}
+ await loadStudents();await loadJournal();await loadHome();
+}
+
+function changeSubject(value){selectedSubject=value;renderJournal()}
+async function loadJournal(){
+ const [l,m,r]=await Promise.all([
+  db.from("lesson_topics").select("*").order("lesson_date",{ascending:true}).order("created_at",{ascending:true}),
+  (()=>{let q=db.from("lesson_marks").select("*");if(!isTeacher)q=q.eq("student_id",currentUser.id);return q})(),
+  (()=>{let q=db.from("remarks").select("*").order("created_at",{ascending:false});if(!isTeacher)q=q.eq("student_id",currentUser.id);return q})()
+ ]);
+ if(l.error)throw l.error;if(m.error)throw m.error;if(r.error)throw r.error;
+ lessons=l.data||[];marks=m.data||[];remarksRows=r.data||[];
+ updateSubjectOptions();renderJournal();renderLessonsAdmin();
+}
+function updateSubjectOptions(){
+ const subjects=[...new Set([...SUBJECTS,...lessons.map(l=>l.subject.trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"ru"));
+ if(selectedSubject&&!subjects.includes(selectedSubject))selectedSubject="";
+ $("subjectSelect").innerHTML='<option value="">Выбери предмет</option>'+subjects.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+ $("subjectSelect").value=selectedSubject;
+}
+function renderJournal(){
+ if(!selectedSubject){
+  $("journalHead").innerHTML="";
+  $("journalBody").innerHTML='<tr><td class="empty">Выбери предмет в списке выше.</td></tr>';return;
+ }
+ const subjectLessons=lessons.filter(l=>l.subject===selectedSubject);
+ if(!subjectLessons.length){
+  $("journalHead").innerHTML="";
+  $("journalBody").innerHTML='<tr><td class="empty">По этому предмету пока нет уроков.</td></tr>';return;
+ }
+ const visible=isTeacher?students.filter(s=>s.is_activated&&s.status==="active"):[profile];
+ const markMap=new Map();marks.forEach(m=>markMap.set(m.student_id+"_"+m.lesson_id,m));
+ const noteMap=new Map();
+ remarksRows.forEach(r=>{if(!r.topic_id)return;const key=r.student_id+"_"+r.topic_id;if(!noteMap.has(key))noteMap.set(key,[]);noteMap.get(key).push(r)});
+ $("journalHead").innerHTML=`<tr><th class="student-col">№ / Фамилия, имя</th>${subjectLessons.map((l,i)=>`<th><span class="lesson-number">Урок ${i+1}</span><span class="lesson-date">${dateText(l.lesson_date)}</span><span class="lesson-subject">${esc(l.subject)}</span><span class="lesson-topic">${esc(l.topic)}</span></th>`).join("")}</tr>`;
+ const rows=visible.map((s,i)=>{
+  const cells=subjectLessons.map(l=>{
+   const mark=markMap.get(s.id+"_"+l.id),notes=noteMap.get(s.id+"_"+l.id)||[];
+   let content=isTeacher?'<span class="no-grade">+</span>':'<span class="no-grade">—</span>';
+   if(mark?.attendance_status==="absent")content='<span class="absence-pill">Н</span>';
+   else if(mark?.attendance_status==="late")content='<span class="grade-pill average">ОП</span>';
+   else if(mark?.grade){
+    const c=Number(mark.grade)>=4?"good":Number(mark.grade)<=2?"bad":"average";
+    content=`<span class="grade-pill ${c}">${esc(mark.grade)}</span>`;
+   }
+   return `<td><div class="cell-actions"><button class="cell-btn" onclick="openCell('${s.id}','${l.id}')">${content}</button>${notes.length?`<button class="remark-icon" title="Открыть замечание" onclick="showRemarkDetails('${s.id}','${l.id}')">!</button>`:""}</div></td>`;
+  }).join("");
+  return `<tr><td class="student-col"><span class="student-number">${i+1}</span><span class="student-name">${esc(s.last_name)} ${esc(s.first_name)}</span>${s.status!=="active"?`<span class="student-status-in-journal">${esc(s.status)}</span>`:""}</td>${cells}</tr>`;
+ }).join("");
+ const pending=isTeacher?pendingInvites.filter(k=>new Date(k.expires_at)>new Date()):[];
+ const pendingRows=pending.map((k,i)=>`<tr class="pending-row"><td class="student-col"><span class="student-number">${visible.length+i+1}</span><span class="student-name">${esc(k.last_name)} ${esc(k.first_name)}</span><span class="student-key-in-journal">Ключ: ${esc(k.code_display||"создай новый")}</span><span class="student-status-in-journal">Ожидает регистрации</span></td>${subjectLessons.map(()=>'<td><span class="no-grade">—</span></td>').join("")}</tr>`).join("");
+ $("journalBody").innerHTML=rows+pendingRows||`<tr><td colspan="${subjectLessons.length+1}" class="empty">Учеников пока нет.</td></tr>`;
+}
+
+function openCell(studentId,lessonId){
+ const lesson=lessons.find(x=>x.id===lessonId),student=students.find(x=>x.id===studentId)||profile;
+ if(!lesson||!student)return;
+ const mark=marks.find(x=>x.student_id===studentId&&x.lesson_id===lessonId);
+ const notes=remarksRows.filter(x=>x.student_id===studentId&&x.topic_id===lessonId);
+ selectedCell={studentId,lessonId,markId:mark?.id||null};
+ $("modalTitle").textContent=student.last_name+" "+student.first_name;
+ $("cellInfo").innerHTML=`<strong>${esc(lesson.subject)}</strong><br>${dateText(lesson.lesson_date)}<br><span class="muted">${esc(lesson.topic)}</span>`;
+ $("cellAttendance").value=mark?.attendance_status||"present";
+ $("cellGrade").value=mark?.grade?String(mark.grade):"";
+ $("cellWorkType").value=mark?.work_type||"Работа на уроке";
+ $("cellComment").value=mark?.comment||"";$("cellRemarkText").value="";
+ $("teacherCellForm").classList.toggle("hidden",!isTeacher);
+ $("studentCellInfo").classList.toggle("hidden",isTeacher);
+ if(!isTeacher){
+  const status=mark?.attendance_status==="absent"?'<div class="absence-pill">Н — отсутствовал</div>':mark?.attendance_status==="late"?'<div class="grade-pill average">Опоздал</div>':'<div class="detail-row">Присутствовал</div>';
+  $("studentMarkInfo").innerHTML=status+(mark?.grade?`<div class="detail-grade">${esc(mark.grade)}</div><div class="detail-row"><span class="detail-label">Тип работы</span>${esc(mark.work_type||"Не указан")}</div><div class="detail-row"><span class="detail-label">За что оценка</span>${esc(mark.comment||"Комментария нет")}</div>`:'<div class="detail-row">Оценка пока не выставлена.</div>');
+ }
+ toggleGradeInput();renderCellRemarks(notes);
+ $("cellModal").classList.remove("hidden");document.body.style.overflow="hidden";
+}
+function toggleGradeInput(){
+ const absent=$("cellAttendance").value==="absent";
+ $("cellGrade").disabled=absent;
+ if(absent)$("cellGrade").value="";
+}
+function closeCell(){$("cellModal").classList.add("hidden");document.body.style.overflow=""}
+async function saveCellMark(){
+ if(!isTeacher)return;
+ const {studentId,lessonId}=selectedCell;
+ const attendance=$("cellAttendance").value,absent=attendance==="absent",raw=$("cellGrade").value;
+ const payload={
+  student_id:studentId,lesson_id:lessonId,
+  grade:absent||!raw?null:Number(raw),
+  attendance_status:attendance,
+  work_type:$("cellWorkType").value,
+  comment:$("cellComment").value.trim(),
+  updated_at:new Date().toISOString()
+ };
+ const {error}=await db.from("lesson_marks").upsert(payload,{onConflict:"student_id,lesson_id"});
+ if(error){alert("Не удалось сохранить: "+error.message);return}
+ closeCell();await loadJournal();await loadHome();
+}
+async function saveCellRemark(){
+ if(!isTeacher)return;
+ const {studentId,lessonId}=selectedCell,message=$("cellRemarkText").value.trim();
+ if(!message){alert("Напиши текст замечания");return}
+ const {error}=await db.from("remarks").insert({student_id:studentId,topic_id:lessonId,message});
+ if(error){alert(error.message);return}
+ $("cellRemarkText").value="";await loadJournal();
+ renderCellRemarks(remarksRows.filter(r=>r.student_id===studentId&&r.topic_id===lessonId));
+ await loadRemarks();await loadHome();
+}
+function renderCellRemarks(notes){
+ $("cellRemarksList").innerHTML=notes.length?notes.map(r=>`<div class="remark-entry"><div class="remark-entry-head"><strong><span class="remark-symbol">!</span> Замечание</strong>${isTeacher?`<button class="btn small danger" onclick="deleteCellRemark('${r.id}')">Удалить</button>`:""}</div><div>${esc(r.message)}</div><small class="muted">${new Date(r.created_at).toLocaleString("ru-RU")}</small></div>`).join(""):'<div class="empty">Замечаний по этому уроку нет.</div>';
+}
+async function deleteCellRemark(id){
+ if(!confirm("Удалить замечание?"))return;
+ const {studentId,lessonId}=selectedCell;
+ const {error}=await db.from("remarks").delete().eq("id",id);
+ if(error){alert(error.message);return}
+ await loadJournal();renderCellRemarks(remarksRows.filter(r=>r.student_id===studentId&&r.topic_id===lessonId));
+ await loadRemarks();await loadHome();
+}
+function showRemarkDetails(studentId,lessonId){
+ const student=students.find(s=>s.id===studentId)||profile,lesson=lessons.find(l=>l.id===lessonId);
+ if(!student||!lesson)return;
+ const notes=remarksRows.filter(r=>r.student_id===studentId&&r.topic_id===lessonId);
+ $("remarkPopupContent").innerHTML=`<div class="notice">${esc(student.last_name)} ${esc(student.first_name)}<br>${esc(lesson.subject)} · ${dateText(lesson.lesson_date)}<br>${esc(lesson.topic)}</div>${notes.length?notes.map(note=>`<div class="remark-entry"><strong><span class="remark-symbol">!</span> Замечание учителя</strong><div style="margin-top:8px">${esc(note.message)}</div><small class="muted">${new Date(note.created_at).toLocaleString("ru-RU")}</small>${isTeacher?`<button class="btn small danger" style="margin-top:8px" onclick="deleteRemarkFromPopup('${note.id}','${studentId}','${lessonId}')">Удалить</button>`:""}</div>`).join(""):'<div class="empty">Замечаний нет.</div>'}`;
+ $("remarkModal").classList.remove("hidden");document.body.style.overflow="hidden";
+}
+function closeRemarkModal(){$("remarkModal").classList.add("hidden");document.body.style.overflow=""}
+async function deleteRemarkFromPopup(id,studentId,lessonId){
+ if(!confirm("Удалить замечание?"))return;
+ const {error}=await db.from("remarks").delete().eq("id",id);
+ if(error){alert(error.message);return}
+ await loadJournal();await loadRemarks();await loadHome();showRemarkDetails(studentId,lessonId);
+}
+
+async function addLesson(){
+ const lesson_date=$("lessonDate").value,subject=$("lessonSubject").value,topic=$("lessonTopic").value.trim();
+ if(!lesson_date||!subject||!topic){alert("Заполни дату, предмет и тему");return}
+ const {error}=await db.from("lesson_topics").insert({lesson_date,subject,topic});
+ if(error){alert(error.message);return}
+ selectedSubject=subject;$("lessonTopic").value="";
+ await loadJournal();await loadHome();
+}
+function renderLessonsAdmin(){
+ if(!isTeacher)return;
+ $("lessonsList").innerHTML=lessons.length?lessons.map(l=>`<div class="item"><strong>${esc(l.subject)}</strong><div>${esc(l.topic)}</div><small class="muted">${dateText(l.lesson_date)}</small><div class="actions" style="margin-top:8px"><button class="btn small secondary" onclick="editLesson('${l.id}')">Изменить</button><button class="btn small danger" onclick="deleteLesson('${l.id}')">Удалить</button></div></div>`).join(""):'<div class="empty">Уроков пока нет.</div>';
+}
+async function editLesson(id){
+ const l=lessons.find(x=>x.id===id);if(!l)return;
+ const subject=prompt("Предмет",l.subject);if(subject===null)return;
+ const topic=prompt("Тема урока",l.topic);if(topic===null)return;
+ const lesson_date=prompt("Дата ГГГГ-ММ-ДД",l.lesson_date);if(lesson_date===null)return;
+ const {error}=await db.from("lesson_topics").update({subject,topic,lesson_date}).eq("id",id);
+ if(error){alert(error.message);return}await loadJournal();
+}
+async function deleteLesson(id){
+ if(!confirm("Удалить урок? Связанные оценки из журнала будут удалены вместе с ним."))return;
+ const {error}=await db.from("lesson_topics").delete().eq("id",id);
+ if(error){alert(error.message);return}await loadJournal();await loadHome();
+}
+
+async function addHomework(){
+ const subject=$("hwSubject").value,description=$("hwText").value.trim(),due_date=$("hwDate").value||null;
+ if(!subject||!description){showMessage("hwMessage","Заполни предмет и задание");return}
+ const button=document.querySelector("#page-homework .btn:not(.secondary)");
+ button.disabled=true;$("hwMessage").textContent="";
+ try{
+  const {error}=await db.from("homework").insert({subject,description,due_date});
+  if(error)throw error;
+  $("hwText").value="";$("hwDate").value="";
+  showMessage("hwMessage","Домашнее задание опубликовано!","success");
+  await loadHomework();await loadHome();
+ }catch(e){showMessage("hwMessage","Ошибка: "+e.message)}
+ finally{button.disabled=false}
+}
+async function loadHomework(){
+ const {data,error}=await db.from("homework").select("*").order("created_at",{ascending:false});
+ if(error){$("homeworkList").textContent="Ошибка загрузки: "+error.message;return}
+ homeworkRows=data||[];
+ $("homeworkList").innerHTML=homeworkRows.length?homeworkRows.map(h=>`<div class="item"><strong>${esc(h.subject||"Домашнее задание")}</strong><div>${esc(h.description||"")}</div><small class="muted">Сдать до: ${dateText(h.due_date)}</small>${isTeacher?`<div class="actions" style="margin-top:8px"><button class="btn small secondary" onclick="editHomework('${h.id}')">Изменить</button><button class="btn small danger" onclick="deleteRecord('homework','${h.id}',loadHomework)">Удалить</button></div>`:""}</div>`).join(""):'<div class="empty">Заданий пока нет.</div>';
+}
+async function editHomework(id){
+ const h=homeworkRows.find(x=>x.id===id);if(!h)return;
+ const subject=prompt("Предмет",h.subject||"");if(subject===null)return;
+ const description=prompt("Задание",h.description||"");if(description===null)return;
+ const due_date=prompt("Дата ГГГГ-ММ-ДД",h.due_date||"");if(due_date===null)return;
+ const {error}=await db.from("homework").update({subject,description,due_date:due_date||null}).eq("id",id);
+ if(error){alert(error.message);return}await loadHomework();
+}
+
+async function addRemark(){
+ const student_id=$("remarkStudent").value,message=$("remarkText").value.trim();
+ if(!student_id||!message){alert("Выбери ученика и напиши замечание");return}
+ const {error}=await db.from("remarks").insert({student_id,message});
+ if(error){alert(error.message);return}
+ $("remarkText").value="";await loadRemarks();await loadHome();
+}
+async function loadRemarks(){
+ let q=db.from("remarks").select("*").order("created_at",{ascending:false});
+ if(!isTeacher)q=q.eq("student_id",currentUser.id);
+ const {data,error}=await q;
+ if(error){$("remarksList").textContent=error.message;return}
+ $("remarksList").innerHTML=data?.length?data.map(r=>{
+  const s=students.find(x=>x.id===r.student_id),lesson=lessons.find(x=>x.id===r.topic_id);
+  return `<div class="item"><strong>${isTeacher?esc(s?s.last_name+" "+s.first_name:"Ученик"):"! Замечание"}</strong><div>${esc(r.message)}</div>${lesson?`<small class="muted">${esc(lesson.subject)} · ${dateText(lesson.lesson_date)}</small><br>`:""}<small class="muted">${new Date(r.created_at).toLocaleString("ru-RU")}</small>${isTeacher?`<div style="margin-top:8px"><button class="btn small danger" onclick="deleteRecord('remarks','${r.id}',loadRemarks)">Удалить</button></div>`:""}</div>`;
+ }).join(""):'<div class="empty">Замечаний нет.</div>';
+}
+
+async function addAttendance(){
+ const student_id=$("attendanceStudent").value,subject=$("attendanceSubject").value;
+ const lesson_date=$("attendanceDate").value||new Date().toISOString().slice(0,10),status=$("attendanceStatus").value;
+ if(!student_id||!subject){alert("Выбери ученика и предмет");return}
+ const {error}=await db.from("attendance").insert({student_id,subject,lesson_date,status});
+ if(error){alert(error.message);return}
+ await loadAttendance();await loadHome();
+}
+async function loadAttendance(){
+ let q=db.from("attendance").select("*").order("lesson_date",{ascending:false});
+ if(!isTeacher)q=q.eq("student_id",currentUser.id);
+ const {data,error}=await q;
+ if(error){$("attendanceTable").innerHTML=`<tr><td colspan="5">${esc(error.message)}</td></tr>`;return}
+ const labels={present:"Присутствовал",absent:"Отсутствовал",late:"Опоздал"};
+ $("attendanceTable").innerHTML=data?.length?data.map(a=>{
+  const s=students.find(x=>x.id===a.student_id);
+  return `<tr><td>${isTeacher?esc(s?s.last_name+" "+s.first_name:"Ученик"):"—"}</td><td>${esc(a.subject)}</td><td>${dateText(a.lesson_date)}</td><td>${labels[a.status]||esc(a.status)}</td><td>${isTeacher?`<button class="btn small danger" onclick="deleteRecord('attendance','${a.id}',loadAttendance)">Удалить</button>`:"—"}</td></tr>`;
+ }).join(""):'<tr><td colspan="5" class="empty">Записей пока нет.</td></tr>';
+}
+
+async function getCount(table,studentFilter){
+ let q=db.from(table).select("*",{count:"exact",head:true});
+ if(studentFilter)q=q.eq("student_id",currentUser.id);
+ const {count,error}=await q;if(error)throw error;return count||0;
+}
+async function loadHome(){
+ try{
+  const [markCount,hwCount,remarkCount,attendanceCount]=await Promise.all([
+   getCount("lesson_marks",!isTeacher),getCount("homework",false),
+   getCount("remarks",!isTeacher),getCount("attendance",!isTeacher)
+  ]);
+  const active=students.filter(s=>s.is_activated&&s.status==="active").length;
+  $("stats").innerHTML=[
+   [isTeacher?"Активные ученики":"Мои отметки",isTeacher?active:markCount],
+   ["Уроки",lessons.length],["Домашние задания",hwCount]
+  ].map(([label,value])=>`<div class="stat"><small>${label}</small><div class="number">${value}</div></div>`).join("");
+  $("recentEvents").innerHTML=`<div class="item">Оценки и посещаемость: <strong>${markCount}</strong></div><div class="item">Домашние задания: <strong>${hwCount}</strong></div><div class="item">Замечания: <strong>${remarkCount}</strong></div><div class="item">Общая посещаемость: <strong>${attendanceCount}</strong></div>`;
+  if(isTeacher)$("managementStats").innerHTML=[
+   ["Зарегистрированные ученики",students.filter(s=>s.is_activated).length],
+   ["Ожидают регистрации",pendingInvites.length],["Уроки",lessons.length]
+  ].map(([label,value])=>`<div class="stat"><small>${label}</small><div class="number">${value}</div></div>`).join("");
+ }catch(e){$("recentEvents").textContent="Ошибка статистики: "+e.message}
+}
+function loadProfile(){
+ $("profileInfo").innerHTML=`<div class="item"><strong>Фамилия и имя</strong>${esc(profile.last_name)} ${esc(profile.first_name)}</div><div class="item"><strong>Почта</strong>${esc(currentUser.email)}</div><div class="item"><strong>Роль</strong>${isTeacher?"Главный учитель":"Ученик"}</div><div class="item"><strong>Статус</strong>${esc(profile.status)}</div>`;
+}
+async function deleteRecord(table,id,callback){
+ if(!confirm("Точно удалить запись?"))return;
+ const {error}=await db.from(table).delete().eq("id",id);
+ if(error){alert(error.message);return}await callback();
+}
+async function copyText(value){
+ try{await navigator.clipboard.writeText(value);alert("Ключ скопирован")}
+ catch(e){prompt("Скопируйте ключ:",value)}
+}
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;profile=null;isTeacher=false;
+ students=[];pendingInvites=[];lessons=[];marks=[];remarksRows=[];
+ $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+ $("email").value="";$("password").value="";
+ $("cellModal").classList.add("hidden");$("remarkModal").classList.add("hidden");
+ document.body.style.overflow="";showAuth("login");
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_IN"&&session&&!currentUser&&!sessionLoading)setTimeout(()=>loadSession(),0);
+});
+(async function start(){
+ try{
+  applyPreferences();fillSubjects();
+  const {data:{session},error}=await db.auth.getSession();
+  if(error)throw error;if(session)await loadSession();
+ }catch(e){
+  $("auth").classList.remove("hidden");$("app").classList.add("hidden");showAuth("login");
+  showMessage("authMessage","Ошибка запуска: "+e.message);
+ }
+})();
+</script>
+</body>
+</html>
